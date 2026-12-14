@@ -1,56 +1,91 @@
-# Arquitectura actual de NEXUS H3
+# Arquitectura actual de NEXUS
 
-## 1. Evidencia revisada
-Se revisaron los archivos de la rama main del repositorio, especialmente NexusTraining.csproj, Program.cs, Simulacion.cs, NexusV2.cs y Pruebas.cs. El proyecto configura .NET 8, salida ejecutable de consola, referencias implícitas y tipos anulables. No contiene formularios WinForms, acceso a datos ni conexión SQL Server.
+## 1. Alcance revisado
 
-## 2. Archivos y responsabilidades
+Este documento describe la implementación actual del repositorio, que conserva el videojuego original de consola y agrega una interfaz Windows Forms con persistencia mediante SQL Server. La solución usa C# y .NET 8.
 
-| Archivo | Responsabilidad comprobada |
+Archivos revisados en la rama `main`:
+- `NexusTraining/Program.cs`
+- `NexusTraining/Simulacion.cs`
+- `NexusTraining/NexusV2.cs`
+- `NexusTraining/Pruebas.cs`
+- `NexusWindowsForms/MainForm.cs`
+- `NexusWindowsForms/ConexionBD.cs`
+- `NexusWindowsForms/RepositorioNexus.cs`
+- `docs/NEXUS_DB.sql`
+
+## 2. Componentes y responsabilidades
+
+| Componente | Responsabilidad |
 |---|---|
-| NexusTraining/Program.cs | Punto de entrada. Ejecuta entrenamiento por defecto; activa NexusV2 con --v2 y pruebas con --pruebas. Contiene Entrada para validar texto y números. |
-| NexusTraining/Simulacion.cs | Estado y reglas del entrenamiento: cadete, realidad, energía, estabilidad, ecos, fragmentos IRIS, celdas, alertas, autorización, conexión y evento AnomaliaIris. |
-| NexusTraining/NexusV2.cs | Contiene clases de dominio de la misión y la interfaz de consola de esa misión. |
-| NexusTraining/Pruebas.cs | Pruebas automatizadas sin paquetes externos. |
-| NexusTraining/NexusTraining.csproj | Configuración de proyecto ejecutable .NET 8. |
-| NEXUS_Entrenamiento.sln | Solución para Visual Studio. |
+| `NexusTraining/Program.cs` | Punto de entrada de consola. Permite iniciar el entrenamiento, ejecutar la misión con `--v2` y lanzar pruebas con `--pruebas`. |
+| `NexusTraining/Simulacion.cs` | Reglas del entrenamiento original: datos del cadete, energía, estabilidad, ecos, fragmentos IRIS, alertas y desconexión de emergencia. |
+| `NexusTraining/NexusV2.cs` | Dominio de la misión: personajes, cadete, robot, enemigo, inventario, objetos, misión y mundo de juego. |
+| `NexusTraining/Pruebas.cs` | Pruebas automatizadas de consola sin paquetes externos. |
+| `NexusWindowsForms/MainForm.cs` | Interfaz gráfica, menú, eventos de botones y coordinación de las operaciones de partida. |
+| `NexusWindowsForms/ConexionBD.cs` | Construcción de conexiones a SQL Server y comprobación de conectividad. |
+| `NexusWindowsForms/RepositorioNexus.cs` | Operaciones de persistencia para crear, guardar, cargar, listar y eliminar partidas, según los métodos implementados. |
+| `docs/NEXUS_DB.sql` | Script SQL para crear la base de datos, sus tablas, relaciones, restricciones y datos iniciales. |
 
-## 3. Clases reales
-En Simulacion.cs:
-- **Simulacion:** valida los datos; aplica requisitos de inmersión; administra energía, estabilidad, ecos, fragmentos IRIS, celdas y alertas; dispara AnomaliaIris y realiza desconexión o corte de emergencia.
-- **Entrada** (Program.cs): valida texto no vacío y números dentro de rangos.
+## 3. Arquitectura lógica
 
-En NexusV2.cs:
-- **Personaje:** clase abstracta con nombre, vida, energía, estado vivo, descripción y daño.
-- **Cadete:** hereda de Personaje; añade experiencia, escudo, ataque extra y mochila; gestiona energía, protección y experiencia.
-- **Robot** y **Enemigo:** tipos concretos de personaje con valores iniciales y descripción.
-- **Inventario:** diccionario de cantidades; consulta, agrega, quita y muestra objetos.
-- **TipoObjeto:** enum Celula, Escudo, ModuloAtaque, Analizador, Nucleo y ModuloDesconocido.
-- **Mision:** registra zona alcanzada, núcleo encontrado, encuentro superado y finalización; entrega experiencia y recompensa.
-- **MundoNexus:** controla cuatro zonas, movimiento, exploración aleatoria, encuentros, uso/eliminación de objetos y estado de partida.
-- **NexusV2:** menú de consola que traduce opciones del jugador a operaciones de MundoNexus.
+NEXUS está organizado en tres áreas principales:
 
-## 4. Flujo actual
-```mermaid
-flowchart TD
- A[Program.Main] --> B{Argumentos}
- B -- sin argumentos --> C[EjecutarSesion]
- C --> D[Entrada de datos]
- D --> E[Simulacion]
- E --> F[Operar y evaluar seguridad]
- B -- --v2 --> G[NexusV2.Ejecutar]
- G --> H[MundoNexus]
- H --> I[Cadete / Mision / Inventario / Personaje]
- B -- --pruebas --> J[Pruebas.Ejecutar]
-```
+1. **Dominio del juego:** clases y reglas del entrenamiento y de la misión.
+2. **Presentación:** consola y formulario principal de Windows Forms.
+3. **Persistencia:** repositorio de partidas y conexión a SQL Server.
 
-## 5. Limitaciones reales
-1. Interfaz textual con Console.ReadLine/WriteLine; no hay ventanas ni controles gráficos.
-2. Estado en memoria: no se conserva la partida en SQL Server.
-3. Hay dos recorridos relacionados pero distintos: Simulacion (energía, estabilidad, IRIS) y MundoNexus (zonas, encuentros, inventario y experiencia). La evolución debe definir cómo se presentan sin mezclar reglas incompatibles.
-4. NexusV2.cs reúne varias clases y la interfaz de consola; conviene separar responsabilidades gradualmente.
-5. No existe capa de persistencia, repositorios, cadena de conexión ni esquema de datos.
-6. Las pruebas actuales se ejecutan en consola; faltan pruebas de integración con base de datos.
-7. MundoNexus.Explorar usa Random, por lo que las pruebas de resultados específicos deben aislar la variabilidad.
+La interfaz gráfica llama al repositorio para las operaciones de datos y utiliza el proyecto `NexusTraining` para reutilizar la lógica del juego. Esta estructura representa la implementación actual; no implica que todas las responsabilidades estén separadas en proyectos independientes.
 
-## 6. Continuidad
-Primero se preservarán las reglas de Simulacion y MundoNexus. Se recomienda separar las clases a archivos individuales sin alterar su comportamiento, introducir servicios de juego y luego crear la interfaz WinForms. La consola puede mantenerse para comprobar regresiones.
+## 4. Base de datos
+
+La base de datos se denomina `NEXUS_DB` y el script incluye seis tablas:
+
+| Tabla | Uso |
+|---|---|
+| `Cadetes` | Datos de los exploradores registrados. |
+| `Partidas` | Estado del jugador, recursos, zona actual y datos del encuentro. |
+| `Objetos` | Catálogo de objetos del juego. |
+| `InventarioPartida` | Objetos y cantidades guardados por partida. |
+| `ProgresoMision` | Objetivos y estado de la misión. |
+| `ZonasVisitadas` | Registro de zonas visitadas por partida. |
+
+El esquema incluye claves primarias, claves foráneas y restricciones para la integridad de los datos. El repositorio usa consultas parametrizadas y transacciones al crear y guardar el estado de una partida.
+
+## 5. Flujo de ejecución
+
+### Aplicación Windows Forms
+
+1. Se abre `NEXUS_Entrenamiento.sln` en Visual Studio.
+2. Se selecciona `NexusWindowsForms` como proyecto de inicio.
+3. La ventana principal presenta las opciones del sistema.
+4. Las acciones de partida usan `RepositorioNexus` y `ConexionBD` cuando requieren persistencia.
+5. SQL Server almacena el estado de la partida y sus datos relacionados.
+
+### Aplicación de consola
+
+- Sin argumentos: ejecuta el entrenamiento original.
+- `--v2`: inicia la misión de NEXUS.
+- `--pruebas`: ejecuta el conjunto de pruebas de consola.
+
+## 6. Configuración de conexión
+
+El archivo `NexusWindowsForms/ConexionBD.cs` contiene una cadena de conexión local que usa la instancia `SQLEXPRESS`, la base de datos `NEXUS_DB` y autenticación integrada de Windows. Cada equipo debe ajustar el nombre de la instancia según su instalación local. No se deben publicar credenciales privadas.
+
+## 7. Verificación y limitaciones
+
+- El proyecto de Windows Forms apunta a `.NET 8 para Windows` y usa el paquete `Microsoft.Data.SqlClient`.
+- La ejecución con SQL Server requiere que la instancia esté instalada, iniciada y que la base de datos exista.
+- La cadena de conexión está configurada para `.\SQLEXPRESS`; una instalación con otro nombre necesita ajuste.
+- El repositorio incluye pruebas automatizadas para la aplicación de consola; las pruebas de integración con SQL Server deben ejecutarse en el equipo de validación.
+- La misión usa eventos aleatorios durante la exploración; los resultados concretos pueden variar entre ejecuciones.
+- La compatibilidad en un equipo limpio, la instalación independiente y la validación externa de QA deben registrarse con resultados reales antes de declarar aprobada la versión final.
+
+## 8. Referencias
+
+- [README del proyecto](../README.md)
+- [Diseño del videojuego](diseno-del-juego.md)
+- [Script de base de datos](NEXUS_DB.sql)
+- [Formulario principal](../NexusWindowsForms/MainForm.cs)
+- [Repositorio de partidas](../NexusWindowsForms/RepositorioNexus.cs)
+- [Conexión SQL Server](../NexusWindowsForms/ConexionBD.cs)
