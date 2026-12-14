@@ -172,3 +172,30 @@ Materia: Programación II
 **NEXUS — Hito 4: Operación Memoria**
 
 Sistema de exploración con almacenamiento persistente de partidas mediante C#, Windows Forms y SQL Server.
+
+
+## Release Candidate 1 — v1.0.0-rc.1
+
+**Objetivo:** primera versión candidata para evaluación externa de calidad (QA).
+
+### Funcionalidades incluidas
+- Juego de consola y modo de misión.
+- Interfaz gráfica Windows Forms.
+- Crear, listar, cargar, guardar y eliminar partidas.
+- Persistencia del estado del cadete, inventario, misiones y zonas visitadas en SQL Server.
+- Verificación de conexión a la base de datos.
+
+### Instalación para QA
+1. Instalar Windows, Visual Studio con soporte para Windows Forms, .NET 8 y SQL Server Express.
+2. Clonar este repositorio y abrir `NEXUS_Entrenamiento.sln`.
+3. Crear `NEXUS_DB` en SQL Server y ejecutar el script de esquema/datos iniciales incluido en el repositorio.
+4. Revisar `NexusWindowsForms/ConexionBD.cs` y adaptar la instancia local de SQL Server si es necesario.
+5. Seleccionar `NexusWindowsForms` como proyecto de inicio y ejecutar con F5.
+6. Crear una partida, guardar, cerrar la aplicación, volver a abrirla y cargar la partida para comprobar persistencia.
+
+### Limitaciones conocidas
+- Requiere Windows, Visual Studio y una instancia local de SQL Server configurada; no incluye instalador independiente.
+- La preparación de la base de datos y el ajuste de la cadena de conexión son manuales.
+- La compatibilidad en equipos limpios y las pruebas externas de QA deben confirmarse durante la siguiente jornada.
+
+Esta RC es una candidata a pruebas, no una declaración de aprobación final. Registrar los hallazgos adicionales en GitHub Issues.
